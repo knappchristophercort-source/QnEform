@@ -38,7 +38,5 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
       - name: Run tests
         run: cargo test --locked
-      - name: Run tests
-        run: cargo test --locked
       - name: Check formatting
         run: cargo fmt --all -- --check

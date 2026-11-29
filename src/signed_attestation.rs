@@ -33,6 +33,7 @@ pub enum SignedAttestationError {
     InvalidPolicy,
     InvalidKeyWindow,
     DuplicateKeyId,
+    DuplicatePublicKey,
 }
 
 impl std::fmt::Display for SignedAttestationError {
@@ -56,6 +57,7 @@ impl std::fmt::Display for SignedAttestationError {
             Self::InvalidPolicy => write!(f, "trust policy is invalid"),
             Self::InvalidKeyWindow => write!(f, "trust-key activation/expiry window is invalid"),
             Self::DuplicateKeyId => write!(f, "trust policy contains a duplicate key identifier"),
+            Self::DuplicatePublicKey => write!(f, "trust policy assigns one public key to multiple identities"),
         }
     }
 }
@@ -371,10 +373,14 @@ impl TrustPolicy {
         keys: Vec<TrustedSigningKey>,
     ) -> Result<Self, SignedAttestationError> {
         validate_nonempty_bounded(version, "policy_version", MAX_POLICY_VERSION_BYTES)?;
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen_ids = std::collections::BTreeSet::new();
+        let mut seen_public_keys = std::collections::BTreeSet::new();
         for key in &keys {
-            if !seen.insert(key.key_id.as_str()) {
+            if !seen_ids.insert(key.key_id.as_str()) {
                 return Err(SignedAttestationError::DuplicateKeyId);
+            }
+            if !seen_public_keys.insert(key.public_key) {
+                return Err(SignedAttestationError::DuplicatePublicKey);
             }
         }
         Ok(Self {
@@ -437,7 +443,7 @@ fn validate_nonempty_bounded(
     field: &'static str,
     maximum: usize,
 ) -> Result<(), SignedAttestationError> {
-    if value.is_empty() {
+    if value.trim().is_empty() || value.chars().any(char::is_control) {
         return Err(SignedAttestationError::EmptyField(field));
     }
     if value.len() > maximum {
@@ -778,6 +784,17 @@ mod tests {
         assert_eq!(
             TrustedSigningKey::new("bad-window", public, "role", "0.1.0", 20, Some(20), None),
             Err(SignedAttestationError::InvalidKeyWindow)
+        );
+
+        let first_identity =
+            TrustedSigningKey::new("identity-a", public, "role", "0.1.0", 10, None, None)
+                .unwrap();
+        let second_identity =
+            TrustedSigningKey::new("identity-b", public, "role", "0.1.0", 10, None, None)
+                .unwrap();
+        assert_eq!(
+            TrustPolicy::new("policy-v1", vec![first_identity, second_identity]),
+            Err(SignedAttestationError::DuplicatePublicKey)
         );
         let _ = manifest;
     }

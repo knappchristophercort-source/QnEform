@@ -1,7 +1,7 @@
 # QEA — Quantum Evidentiary Architecture
 ## Architecture Charter v0.1
 
-**Status:** Foundational draft for review; not yet ratified as a production specification  
+**Status:** Foundational draft for technical review; strategic direction adopted  
 **Date:** 2026-11-29  
 **Systems:** QnEform and Level 8 Protocol (L8P)  
 **Core principle:** Two first-class systems. One shared architectural mission.
@@ -48,7 +48,7 @@ QEA describes cooperating planes. These are logical responsibilities, not a mand
 1. **Computational plane — QnEform:** source processing, compilation, semantic IR, proof obligations, and backend-facing artifacts.
 2. **Execution plane — external infrastructure:** classical machines, simulators, quantum processors, and other execution services. QEA must distinguish simulator evidence from hardware evidence.
 3. **Evidence plane — L8P and native project evidence:** identity, signed claims, provenance, verification outcomes, witness records, and preservation.
-4. **Constitutional and governance plane — L8P governance with project-local authority:** authorization, policy versioning, change control, and independent review. No project receives universal authority over the other.
+4. **Constitutional and governance plane — shared QEA principles with project-local authority:** each project retains its own governance and release authority. L8P provides trust, attestation, and evidence-governance capabilities where explicitly adopted; it does not govern QnEform.
 5. **Temporal continuity:** timestamps, sequence relationships, key lifecycle events, algorithm generations, and historical verification context. A timestamp is trusted only when its source and assurance level are explicit.
 
 ## 4. Integration boundary
@@ -153,8 +153,8 @@ The first milestone is accepted only when:
 
 | Decision | Status |
 |---|---|
-| QEA is the shared architectural umbrella | Proposed for ratification |
-| QnEform and L8P remain co-equal and independently sovereign | Proposed foundational invariant |
+| QEA is the shared architectural umbrella | Adopted strategic direction; charter under technical review |
+| QnEform and L8P remain co-equal and independently sovereign | Adopted foundational invariant |
 | Separate repositories and release lifecycles | Adopted for initial phase |
 | Adapter-based integration | Adopted architectural direction |
 | Preserve native QnEform and L8P formats | Adopted architectural direction |

@@ -57,7 +57,10 @@ impl std::fmt::Display for SignedAttestationError {
             Self::InvalidPolicy => write!(f, "trust policy is invalid"),
             Self::InvalidKeyWindow => write!(f, "trust-key activation/expiry window is invalid"),
             Self::DuplicateKeyId => write!(f, "trust policy contains a duplicate key identifier"),
-            Self::DuplicatePublicKey => write!(f, "trust policy assigns one public key to multiple identities"),
+            Self::DuplicatePublicKey => write!(
+                f,
+                "trust policy assigns one public key to multiple identities"
+            ),
         }
     }
 }
@@ -786,11 +789,9 @@ mod tests {
         );
 
         let first_identity =
-            TrustedSigningKey::new("identity-a", public, "role", "0.1.0", 10, None, None)
-                .unwrap();
+            TrustedSigningKey::new("identity-a", public, "role", "0.1.0", 10, None, None).unwrap();
         let second_identity =
-            TrustedSigningKey::new("identity-b", public, "role", "0.1.0", 10, None, None)
-                .unwrap();
+            TrustedSigningKey::new("identity-b", public, "role", "0.1.0", 10, None, None).unwrap();
         assert_eq!(
             TrustPolicy::new("policy-v1", vec![first_identity, second_identity]),
             Err(SignedAttestationError::DuplicatePublicKey)

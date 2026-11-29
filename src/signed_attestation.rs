@@ -40,13 +40,17 @@ impl std::fmt::Display for SignedAttestationError {
         match self {
             Self::Truncated => write!(f, "signed attestation is truncated"),
             Self::InvalidMagic => write!(f, "signed attestation magic is invalid"),
-            Self::UnsupportedProfileVersion(v) => write!(f, "unsupported signed-attestation profile: {v}"),
+            Self::UnsupportedProfileVersion(v) => {
+                write!(f, "unsupported signed-attestation profile: {v}")
+            }
             Self::UnsupportedAlgorithm(v) => write!(f, "unsupported signature algorithm: {v}"),
             Self::InvalidUtf8 => write!(f, "key identifier is not valid UTF-8"),
             Self::EmptyField(name) => write!(f, "field '{name}' must not be empty"),
             Self::FieldTooLong => write!(f, "signed-attestation field exceeds its size limit"),
             Self::TrailingBytes => write!(f, "signed attestation contains trailing bytes"),
-            Self::InvalidManifest => write!(f, "embedded QCM-14 manifest is invalid or non-canonical"),
+            Self::InvalidManifest => {
+                write!(f, "embedded QCM-14 manifest is invalid or non-canonical")
+            }
             Self::InvalidPublicKey => write!(f, "Ed25519 public key is invalid"),
             Self::InvalidSignature => write!(f, "Ed25519 signature verification failed"),
             Self::InvalidPolicy => write!(f, "trust policy is invalid"),
@@ -92,7 +96,12 @@ impl SignedPortableCompilationAttestation {
             return Err(SignedAttestationError::FieldTooLong);
         }
 
-        let input = signature_input(PROFILE_VERSION, ED25519_ALGORITHM_ID, key_id, manifest_bytes);
+        let input = signature_input(
+            PROFILE_VERSION,
+            ED25519_ALGORITHM_ID,
+            key_id,
+            manifest_bytes,
+        );
         let signature = signing_key.sign(&input).to_bytes();
 
         Ok(Self {
@@ -167,7 +176,9 @@ impl SignedPortableCompilationAttestation {
 
         let profile_version = cursor.read_u16()?;
         if profile_version != PROFILE_VERSION {
-            return Err(SignedAttestationError::UnsupportedProfileVersion(profile_version));
+            return Err(SignedAttestationError::UnsupportedProfileVersion(
+                profile_version,
+            ));
         }
 
         let algorithm_id = cursor.read_u16()?;
@@ -264,7 +275,10 @@ impl SignedPortableCompilationAttestation {
             Err(_) => SignatureStatus::Invalid,
         };
         let authorization = policy.evaluate(self, required_role, evaluation_time_unix);
-        VerificationReport { signature, authorization }
+        VerificationReport {
+            signature,
+            authorization,
+        }
     }
 }
 
@@ -363,7 +377,10 @@ impl TrustPolicy {
                 return Err(SignedAttestationError::DuplicateKeyId);
             }
         }
-        Ok(Self { version: version.to_owned(), keys })
+        Ok(Self {
+            version: version.to_owned(),
+            keys,
+        })
     }
 
     pub fn version(&self) -> &str {
@@ -376,7 +393,11 @@ impl TrustPolicy {
         required_role: &str,
         evaluation_time_unix: u64,
     ) -> AuthorizationDecision {
-        let Some(entry) = self.keys.iter().find(|entry| entry.key_id == attestation.key_id) else {
+        let Some(entry) = self
+            .keys
+            .iter()
+            .find(|entry| entry.key_id == attestation.key_id)
+        else {
             return AuthorizationDecision::UnknownKey;
         };
         if entry.role != required_role {
@@ -391,10 +412,16 @@ impl TrustPolicy {
         if evaluation_time_unix < entry.not_before_unix {
             return AuthorizationDecision::NotYetValid;
         }
-        if entry.revoked_at_unix.is_some_and(|revoked| evaluation_time_unix >= revoked) {
+        if entry
+            .revoked_at_unix
+            .is_some_and(|revoked| evaluation_time_unix >= revoked)
+        {
             return AuthorizationDecision::Revoked;
         }
-        if entry.expires_at_unix.is_some_and(|expires| evaluation_time_unix >= expires) {
+        if entry
+            .expires_at_unix
+            .is_some_and(|expires| evaluation_time_unix >= expires)
+        {
             return AuthorizationDecision::Expired;
         }
         AuthorizationDecision::Authorized
@@ -456,8 +483,14 @@ impl<'a> Cursor<'a> {
     }
 
     fn read_exact(&mut self, length: usize) -> Result<&'a [u8], SignedAttestationError> {
-        let end = self.offset.checked_add(length).ok_or(SignedAttestationError::Truncated)?;
-        let value = self.bytes.get(self.offset..end).ok_or(SignedAttestationError::Truncated)?;
+        let end = self
+            .offset
+            .checked_add(length)
+            .ok_or(SignedAttestationError::Truncated)?;
+        let value = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or(SignedAttestationError::Truncated)?;
         self.offset = end;
         Ok(value)
     }
@@ -521,18 +554,14 @@ mod tests {
 
     #[test]
     fn ed25519_implementation_matches_rfc8032_test_vector_one() {
-        let seed = decode_hex::<32>(
-            "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60",
-        );
-        let expected_public = decode_hex::<32>(
-            "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a",
-        );
-        let expected_signature = decode_hex::<64>(
-            concat!(
-                "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155",
-                "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
-            ),
-        );
+        let seed =
+            decode_hex::<32>("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
+        let expected_public =
+            decode_hex::<32>("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+        let expected_signature = decode_hex::<64>(concat!(
+            "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155",
+            "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+        ));
 
         let signing_key = SigningKey::from_bytes(&seed);
         let signature = signing_key.sign(b"");
@@ -546,20 +575,24 @@ mod tests {
     #[test]
     fn signed_wrapper_round_trips_and_verifies_exact_manifest_bytes() {
         let (manifest, key) = fixture();
-        let signed = SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
+        let signed =
+            SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
         let bytes = signed.to_canonical_bytes();
         let decoded = SignedPortableCompilationAttestation::from_canonical_bytes(&bytes).unwrap();
 
         assert_eq!(decoded, signed);
         assert_eq!(decoded.to_canonical_bytes(), bytes);
         assert_eq!(decoded.manifest_bytes(), manifest.to_canonical_bytes());
-        assert!(decoded.verify_signature(&key.verifying_key().to_bytes()).is_ok());
+        assert!(decoded
+            .verify_signature(&key.verifying_key().to_bytes())
+            .is_ok());
     }
 
     #[test]
     fn signature_rejects_wrong_key_and_mutated_payload_or_key_id() {
         let (manifest, key) = fixture();
-        let signed = SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
+        let signed =
+            SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
         let wrong_key = SigningKey::from_bytes(&[8u8; 32]);
         assert_eq!(
             signed.verify_signature(&wrong_key.verifying_key().to_bytes()),
@@ -616,9 +649,18 @@ mod tests {
     #[test]
     fn policy_authorization_is_distinct_from_signature_validity() {
         let (manifest, key) = fixture();
-        let signed = SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
-        let policy = policy_for(&key, "compiler-key-01", "compiler-release", 100, Some(500), None);
-        let report = signed.verify_and_authorize(Some(&policy), "policy-v1", "compiler-release", 200);
+        let signed =
+            SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
+        let policy = policy_for(
+            &key,
+            "compiler-key-01",
+            "compiler-release",
+            100,
+            Some(500),
+            None,
+        );
+        let report =
+            signed.verify_and_authorize(Some(&policy), "policy-v1", "compiler-release", 200);
         assert_eq!(report.signature, SignatureStatus::Valid);
         assert_eq!(report.authorization, AuthorizationDecision::Authorized);
 
@@ -639,21 +681,37 @@ mod tests {
     #[test]
     fn policy_enforces_activation_expiry_revocation_and_key_identity() {
         let (manifest, key) = fixture();
-        let signed = SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
+        let signed =
+            SignedPortableCompilationAttestation::sign(&manifest, "compiler-key-01", &key).unwrap();
 
-        let not_yet_valid = policy_for(&key, "compiler-key-01", "compiler-release", 300, None, None);
+        let not_yet_valid =
+            policy_for(&key, "compiler-key-01", "compiler-release", 300, None, None);
         assert_eq!(
             signed.authorize(Some(&not_yet_valid), "policy-v1", "compiler-release", 200),
             AuthorizationDecision::NotYetValid
         );
 
-        let expired = policy_for(&key, "compiler-key-01", "compiler-release", 100, Some(200), None);
+        let expired = policy_for(
+            &key,
+            "compiler-key-01",
+            "compiler-release",
+            100,
+            Some(200),
+            None,
+        );
         assert_eq!(
             signed.authorize(Some(&expired), "policy-v1", "compiler-release", 200),
             AuthorizationDecision::Expired
         );
 
-        let revoked = policy_for(&key, "compiler-key-01", "compiler-release", 100, None, Some(200));
+        let revoked = policy_for(
+            &key,
+            "compiler-key-01",
+            "compiler-release",
+            100,
+            None,
+            Some(200),
+        );
         assert_eq!(
             signed.authorize(Some(&revoked), "policy-v1", "compiler-release", 200),
             AuthorizationDecision::Revoked
@@ -670,7 +728,8 @@ mod tests {
     fn trust_policy_rejects_duplicate_key_ids_and_invalid_windows() {
         let (manifest, key) = fixture();
         let public = key.verifying_key().to_bytes();
-        let first = TrustedSigningKey::new("same", public, "role", "0.1.0", 10, None, None).unwrap();
+        let first =
+            TrustedSigningKey::new("same", public, "role", "0.1.0", 10, None, None).unwrap();
         let second = first.clone();
         assert_eq!(
             TrustPolicy::new("policy-v1", vec![first, second]),

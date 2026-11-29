@@ -16,6 +16,7 @@ on:
   pull_request:
     branches:
       - "qcm14/**"
+      - "qcm15/**"
       - main
       - "qcm13/**"
       - "qcm07/**"

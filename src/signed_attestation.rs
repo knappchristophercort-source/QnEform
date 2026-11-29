@@ -606,6 +606,14 @@ mod tests {
             Err(SignedAttestationError::InvalidSignature)
         );
 
+        let mut changed_payload = signed.clone();
+        let last_manifest_byte = changed_payload.manifest_bytes.len() - 1;
+        changed_payload.manifest_bytes[last_manifest_byte] ^= 1;
+        assert_eq!(
+            changed_payload.verify_signature(&key.verifying_key().to_bytes()),
+            Err(SignedAttestationError::InvalidSignature)
+        );
+
         let mut changed_key_id = signed.clone();
         changed_key_id.key_id = "other-key".to_owned();
         assert_eq!(
@@ -675,6 +683,38 @@ mod tests {
         assert_eq!(
             signed.authorize(Some(&policy), "policy-v1", "other-role", 200),
             AuthorizationDecision::UnauthorizedRole
+        );
+
+        let mut tampered = signed.clone();
+        tampered.signature[0] ^= 1;
+        let tampered_report =
+            tampered.verify_and_authorize(Some(&policy), "policy-v1", "compiler-release", 200);
+        assert_eq!(tampered_report.signature, SignatureStatus::Invalid);
+        assert_eq!(
+            tampered_report.authorization,
+            AuthorizationDecision::Authorized
+        );
+
+        let out_of_scope_key = TrustedSigningKey::new(
+            "compiler-key-01",
+            key.verifying_key().to_bytes(),
+            "compiler-release",
+            "0.2.0",
+            100,
+            None,
+            None,
+        )
+        .unwrap();
+        let out_of_scope_policy =
+            TrustPolicy::new("policy-v1", vec![out_of_scope_key]).unwrap();
+        assert_eq!(
+            signed.authorize(
+                Some(&out_of_scope_policy),
+                "policy-v1",
+                "compiler-release",
+                200
+            ),
+            AuthorizationDecision::CompilerScopeMismatch
         );
     }
 

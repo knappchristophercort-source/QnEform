@@ -711,8 +711,7 @@ mod tests {
             None,
         )
         .unwrap();
-        let out_of_scope_policy =
-            TrustPolicy::new("policy-v1", vec![out_of_scope_key]).unwrap();
+        let out_of_scope_policy = TrustPolicy::new("policy-v1", vec![out_of_scope_key]).unwrap();
         assert_eq!(
             signed.authorize(
                 Some(&out_of_scope_policy),

@@ -19,6 +19,7 @@ Implemented:
 - QCM-13 exact-source SHA-256 binding, QCM-10/QCM-12 module identity capture, immutable-by-interface IR access and envelope integrity checks
 - QCM-14 canonical portable compilation-attestation manifest with strict versioned binary parser, exact-source verification and independent Semantic IR fingerprint checks
 - QCM-15 Ed25519-signed QCM-14 wrapper, strict signature verification, explicit verifier-side signer policy and separate signature/authorization outcomes (implementation candidate; not yet merged or production-approved)
+- QCM-15 implementation review is isolated on the `qcm15/ed25519-implementation` branch and must pass locked dependency and formatting checks before review
 - QCM-11 fail-closed diagnostic backend-readiness preflight; it is not authenticated proof or execution authorization
 - QCM-12 status-independent obligation fingerprint and opaque verifier-issued proof-obligation receipts; receipt-gated readiness requires exactly one matching receipt per required obligation
 - Unit tests for syntax and semantic acceptance/rejection

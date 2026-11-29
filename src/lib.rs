@@ -14,6 +14,7 @@ pub mod proof;
 pub mod resource;
 pub mod semantic;
 pub mod semantic_ir;
+pub mod signed_attestation;
 
 /// Current crate version.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

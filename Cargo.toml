@@ -13,4 +13,5 @@ name = "qneform"
 path = "src/main.rs"
 
 [dependencies]
+ed25519-dalek = { version = "=3.0.0" }
 sha2 = "0.10.9"

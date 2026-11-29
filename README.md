@@ -18,6 +18,8 @@ Implemented:
 - Public `compile_to_ir` pipeline routed through an opaque QCM-13 compilation-provenance envelope
 - QCM-13 exact-source SHA-256 binding, QCM-10/QCM-12 module identity capture, immutable-by-interface IR access and envelope integrity checks
 - QCM-14 canonical portable compilation-attestation manifest with strict versioned binary parser, exact-source verification and independent Semantic IR fingerprint checks
+- QCM-15 Ed25519-signed QCM-14 wrapper, strict signature verification, explicit verifier-side signer policy and separate signature/authorization outcomes (implementation candidate; not yet merged or production-approved)
+- QCM-15 implementation review is isolated on the `qcm15/ed25519-implementation` branch and must pass locked dependency and formatting checks before review
 - QCM-11 fail-closed diagnostic backend-readiness preflight; it is not authenticated proof or execution authorization
 - QCM-12 status-independent obligation fingerprint and opaque verifier-issued proof-obligation receipts; receipt-gated readiness requires exactly one matching receipt per required obligation
 - Unit tests for syntax and semantic acceptance/rejection
@@ -26,7 +28,7 @@ Implemented:
 Not implemented:
 - Complete entanglement-aware static ownership proofs
 - Concrete proof profiles, evidence acquisition and verifier trust/key management; QCM-12 authenticates the configured verifier decision but does not independently establish verifier soundness or physical quantum-state truth
-- Digital signatures, persistent attestations, compiler trust/key management, complete portable IR serialization and independently reproducible source-to-IR compiler attestations; QCM-13/QCM-14 provide source/IR identity manifests, not proof of compiler correctness
+- Production key generation and custody, HSM integration, key ceremonies, trusted timestamping, transparency-log inclusion, complete portable IR serialization and independently reproducible source-to-IR compiler attestations; QCM-13/QCM-14/QCM-15 do not prove compiler correctness
 - Production backend authorization and backend-specific conformance evidence
 - Physical allocation and quantum execution
 - Measurement-result semantics, gate semantics, simulator, and hardware backends

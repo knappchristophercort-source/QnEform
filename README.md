@@ -11,15 +11,15 @@ Implemented:
 - Source-positioned lexer with line/block comments and escaped strings
 - AST for qubit declarations, allocation, borrowing/return, release, measurement, literal/name bindings, and quantum/classical blocks
 - Recursive-descent parser with structured syntax errors
-- qneform check <file> syntax-check command
+- `qneform check <file>` syntax-check command
 - Semantic validation for duplicate declarations, unresolved identifiers, domain restrictions, quantum/classical type boundaries, allocation order, borrow balance, and release safety
-- Initial typed semantic module (qneform-semantic-0.1)
-- Versioned Semantic IR schema (qneform-ir-0.2) with module-local IDs, resource records, effects, proof obligations, and source provenance
-- Public compile_to_ir pipeline routed through an opaque QCM-13 compilation-provenance envelope
+- Initial typed semantic module (`qneform-semantic-0.1`)
+- Versioned Semantic IR schema (`qneform-ir-0.2`) with module-local IDs, resource records, effects, proof obligations, and source provenance
+- Public `compile_to_ir` pipeline routed through an opaque QCM-13 compilation-provenance envelope
 - QCM-13 exact-source SHA-256 binding, QCM-10/QCM-12 module identity capture, immutable-by-interface IR access and envelope integrity checks
 - QCM-14 canonical portable compilation-attestation manifest with strict versioned binary parser, exact-source verification and independent Semantic IR fingerprint checks
 - QCM-15 Ed25519-signed QCM-14 wrapper, strict signature verification, explicit verifier-side signer policy and separate signature/authorization outcomes (implementation candidate; not yet merged or production-approved)
-- QCM-15 implementation review is isolated on the qcm15/ed25519-implementation branch and must pass locked dependency and formatting checks before review
+- QCM-15 implementation review is isolated on the `qcm15/ed25519-implementation` branch and must pass locked dependency and formatting checks before review
 - QCM-11 fail-closed diagnostic backend-readiness preflight; it is not authenticated proof or execution authorization
 - QCM-12 status-independent obligation fingerprint and opaque verifier-issued proof-obligation receipts; receipt-gated readiness requires exactly one matching receipt per required obligation
 - Unit tests for syntax and semantic acceptance/rejection
@@ -70,20 +70,20 @@ classical {
 }
 ```
 
-The parser accepts the resource lifecycle statements shown above. Gate statements such as H q0; are intentionally rejected until gate grammar and semantics are specified. qneform check performs parsing and v0.1 semantic validation; it does not execute or simulate a quantum program.
+The parser accepts the resource lifecycle statements shown above. Gate statements such as `H q0;` are intentionally rejected until gate grammar and semantics are specified. `qneform check` performs parsing and v0.1 semantic validation; it does not execute or simulate a quantum program.
 
 ## Architecture direction
 
 The planned pipeline is:
 
-Source → Lexer → Parser/AST → Semantic Kernel → Semantic IR v0.2 → future reference simulator and/or backend
+`Source → Lexer → Parser/AST → Semantic Kernel → Semantic IR v0.2 → future reference simulator and/or backend`
 
 The semantic model must distinguish classical, quantum, hybrid, boundary, and abstract lifecycle domains. Quantum resources require explicit ownership and lifecycle rules. QCM-03 resource lifecycle statements are now parsed, semantically checked, and lowered to typed IR operations. The separate ledger remains a bookkeeping API; no physical allocation or backend execution is implied. Measurement is explicit and state-altering. Simulator behavior must not be presented as physical hardware behavior.
 
-See docs/architecture/qcm-14-portable-compilation-attestation-v0.1.md, docs/architecture/qcm-13-compilation-provenance-envelope-v0.1.md, docs/architecture/qcm-12-authenticated-proof-obligation-resolution-v0.1.md, docs/architecture/qcm-11-backend-proof-obligation-preflight-v0.1.md, docs/architecture/QCM-06-repository-reconciliation.md for the audit baseline, frontend syntax specification, Semantic Kernel v0.1, and Semantic IR v0.2.
+See [QCM-14 portable compilation attestation](docs/architecture/qcm-14-portable-compilation-attestation-v0.1.md), [QCM-13 compilation provenance envelope](docs/architecture/qcm-13-compilation-provenance-envelope-v0.1.md), [QCM-12 authenticated proof-obligation resolution](docs/architecture/qcm-12-authenticated-proof-obligation-resolution-v0.1.md), [QCM-11 backend proof-obligation preflight](docs/architecture/qcm-11-backend-proof-obligation-preflight-v0.1.md), [QCM-06 repository reconciliation](docs/architecture/QCM-06-repository-reconciliation.md) for the audit baseline, [frontend syntax specification](docs/language/frontend-syntax-v0.1.md), [Semantic Kernel v0.1](docs/architecture/semantic-kernel-v0.1.md), and [Semantic IR v0.2](docs/architecture/semantic-ir-v0.2.md).
 
 ## Project boundaries
 
 QnEform and Level 8 Protocol are independent, first-class systems participating in the proposed Quantum Evidentiary Architecture (QEA). Their codebases, native formats, release lifecycles, and governance remain separate. Cooperation occurs through versioned interfaces and adapters; neither system requires the other's runtime to operate or validate its native artifacts.
 
-See docs/architecture/qea-architecture-charter-v0.1.md for the shared architectural charter. This is a proposed architecture baseline, not an implemented integration or production approval.
+See [QEA Architecture Charter v0.1](docs/architecture/qea-architecture-charter-v0.1.md). This is a proposed architecture baseline, not an implemented integration or production approval.

@@ -78,6 +78,14 @@ Only succession and identity_revocation action bodies have established typed fie
 
 The repository status also identifies l8_reference as not yet ported into this repository. The current Rust crate therefore must not be treated as the complete L8P trust/ledger/verifier/observer stack.
 
+### Subsequent L8P lineage review — 2026-12-02
+
+The L8P companion PR now contains a separate, repository- and Library-grounded lineage reconciliation. It identifies the native L8/1.0 codec, the root-level v2.0a Python reference modules already present in `L_8_P`, the original archived `l8_reference` package, the distinct `solid-doodle` evidence-service workspace, the historical v0.9 prototype, and the H1/`l8p_core` lineage.
+
+This supplements rather than silently rewrites the 2026-11-29 L8P snapshot above. The root-level Python modules are undocumented and not independently tested in this pass; the archived `l8_reference` source has 65 local tests passing but unresolved crypto-profile, canonicalization, witness, consensus, and durability issues. The separate evidence-service workspace has 164 local tests passing but remains a distinct SHA-256 service contract. None is a production-qualified QEA trust bridge.
+
+See [L8P lineage reconciliation](https://github.com/knappchristophercort-source/L_8_P/blob/qea/architecture-charter-v0.1/docs/qea/QEA-L8P-lineage-reconciliation-v0.1.md). Native formats remain unchanged; direct runtime integration remains deferred.
+
 ## 4. Cross-system compatibility findings
 
 | Concern | QnEform | L8P | QEA requirement |

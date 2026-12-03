@@ -90,7 +90,9 @@ See [L8P lineage reconciliation](https://github.com/knappchristophercort-source/
 
 The companion L8P review has identified an operation-specific profile discrepancy that must be carried into QEA design. Master Specification v1.4 defines canonical JSON/JCS as primary, CBOR as secondary, BLAKE3/SHA3-256 for general hashing, and SHA-256 for the attestation signature payload after removing `sig` and `wit`. The current L8P codec's helper instead uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`.
 
-The separate Excavation II/III and V0008-golden-v2 lineage preserves deterministic CBOR/SHA-256 rules; H1.5 has a profile-scoped transitional SHA3-256 emission/checkpoint path. V0008-golden-v2 remains GOLDEN and H1.1–H1.5 remain frozen at their archived revision. These profiles must not be collapsed into a generic “L8P hash” field.
+The separate Excavation II/III and V0008-golden-v2 lineage preserves deterministic CBOR/SHA-256 rules. Later RC Decision Register v0.2 / Decision Closure v0.3 classify core L8 evidence/ledger SHA-256 as frozen and BLAKE3 as a future/replacement candidate; H1.5 has a profile-scoped transitional SHA3-256 path that is not ratified. These later owner/release decisions do not formally amend Master v1.4, so the cross-document authority relationship remains unresolved.
+
+V0008-golden-v2 is preserved, but its witness public key is 32 zero bytes and all three recorded witness signatures failed direct Ed25519 verification under the Sign-Off #2 formula using raw-byte and ASCII-hex encodings. Its witness-verification claim is unconfirmed pending recovery of the vector generator and intended witness keypair. H1.1–H1.5 remain frozen at their archived revision. These profiles must not be collapsed into a generic “L8P hash” field.
 
 For QEA, L8P profile identifier, serialization profile, operation-specific digest algorithm, signed-byte definition, and verifier result must be explicit exchange metadata. Do not select or translate among L8P profiles in the QEA adapter until the owner ratifies their relationship. The detailed record is in the companion [L8P lineage reconciliation](https://github.com/knappchristophercort-source/L_8_P/blob/qea/architecture-charter-v0.1/docs/qea/QEA-L8P-lineage-reconciliation-v0.1.md).
 
@@ -98,8 +100,8 @@ For QEA, L8P profile identifier, serialization profile, operation-specific diges
 
 | Concern | QnEform | L8P | QEA requirement |
 |---|---|---|---|
-| Native serialization | Versioned binary manifest | Canonical JSON | Preserve both |
-| Primary artifact hash | SHA-256 | BLAKE3 | Carry algorithm and domain labels |
+| Native serialization | Versioned binary manifest | Profile-dependent: Master v1.4 JSON/JCS; Excavation III deterministic CBOR; current codec restricted JSON | Preserve exact profile and bytes |
+| Hash/signature operations | SHA-256 | Profile/operation-dependent: Master v1.4 BLAKE3 general hash + SHA-256 signature payload; later RC core SHA-256; H1.5 SHA3 transitional | Carry exact profile, operation, algorithm, and input definition |
 | Signature profile | Ed25519 QCM-15 candidate | Native signature fields; verifier not in inspected crate | Never infer equivalence |
 | Trust policy | Verifier-supplied in-memory policy | Full policy/verifier stack not present in inspected crate | Explicit policy mapping and root of trust |
 | Claim semantics | Compilation identity and provenance | L8/1.0 claims | Separate native claims from exchange metadata |

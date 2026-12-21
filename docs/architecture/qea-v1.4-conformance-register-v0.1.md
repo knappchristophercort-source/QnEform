@@ -1,0 +1,177 @@
+# QEA — Master Specification v1.4 Conformance Register
+## Engineering Register v0.1
+
+**Status:** Non-normative implementation control document  
+**Authority:** L8 Protocol Master Specification v1.4 remains authoritative for L8P requirements. This register does not amend it.  
+**Scope:** QEA integration between native QnEform QCM artifacts and native L8P attestations  
+**Working branch:** `qea/architecture-charter-v0.1`
+
+---
+
+## 1. Purpose and control rule
+
+This register converts the existing QEA charter and integration-readiness assessment into an implementation-facing conformance map.
+
+It is subordinate to Master Specification v1.4. It is not a replacement specification, does not create new L8P semantics, and does not authorize production integration.
+
+**Control rule:** where an implementation differs from Master Specification v1.4, the implementation is recorded as nonconforming until corrected or formally resolved through the established project authority. Historical implementation artifacts are preserved as historical evidence; they are not silently promoted to normative authority.
+
+The QEA exchange boundary must preserve the native bytes and native verification rules of both systems.
+
+## 2. Conformance matrix
+
+| ID | Requirement / invariant | Authority or source | Current evidence | Status |
+|---|---|---|---|---|
+| QEA-C01 | L8P primary serialization is UTF-8 JSON canonicalized with RFC 8785 JCS. | Master Specification v1.4, Attestation Specification | Existing QEA readiness assessment describes the inspected L8P Rust codec as canonical JSON, but does not establish complete RFC 8785 conformance. | **OPEN — qualify** |
+| QEA-C02 | CBOR is the secondary L8P serialization, not a replacement for primary JSON/JCS. | Master Specification v1.4 | Historical CBOR-centered Excavation II/III artifacts exist. | **CONTROL — preserve history; do not substitute** |
+| QEA-C03 | L8P general evidence hashing uses BLAKE3 primary and SHA3-256 fallback. | Master Specification v1.4 | QEA readiness assessment reports BLAKE3 in the inspected codec. Full fallback and profile behavior not demonstrated. | **PARTIAL — verify** |
+| QEA-C04 | L8P attestation signature payload is SHA-256 over canonical JSON after removing top-level `sig` and `wit`. | Master Specification v1.4 | QEA readiness assessment reports a codec helper using BLAKE3 and removing `sig`, `auth_sig`, and `wit`. | **BLOCKER — implementation/spec mismatch** |
+| QEA-C05 | L8P signatures use Ed25519 (RFC 8032); ECDSA P-256/RFC 6979 is the stated fallback; RSA is prohibited for new attestations. | Master Specification v1.4 | The QEA readiness assessment identifies a native L8P data model, but does not establish end-to-end signature verification in the inspected Rust crate. | **OPEN — verify implementation path** |
+| QEA-C06 | L8P timestamps preserve the triple anchor: unsigned Unix nanoseconds, RFC3339 UTC, and monotonic sequence. | Master Specification v1.4 | Fields are represented in the native tuple; complete cross-field and ledger-sequence enforcement is not established by the QEA assessment. | **OPEN — qualify** |
+| QEA-C07 | QnEform QCM-14 manifest bytes are preserved exactly inside QCM-15. | QCM-14/QCM-15 implementation and QEA readiness assessment | QCM-15 implementation signs and retains exact canonical manifest bytes; tests cover round-trip and exact-byte preservation. | **IMPLEMENTED IN CANDIDATE — retain tests** |
+| QEA-C08 | QCM-15 Ed25519 signature validity and signer authorization are separate outcomes. | QCM-15 implementation and QEA charter | QCM-15 exposes separate signature and authorization results; authorization includes role, exact compiler version, activation, expiry, and revocation checks. | **IMPLEMENTED IN CANDIDATE — policy durability remains open** |
+| QEA-C09 | A QCM-15 signature does not prove compiler correctness, source availability, or physical quantum execution. | QEA charter and readiness assessment | QCM-14 records source, IR, and proof-obligation digests, not complete source/IR; no physical execution attestation is established. | **REQUIREMENT — enforce claim limits** |
+| QEA-C10 | L8P structural validation must not be represented as cryptographic, chain, witness, or level verification unless those checks actually execute. | Master Specification v1.4 and QEA readiness assessment | The inspected Rust validator is described as structural and explicitly does not verify signatures, previous-chain linkage, witness validity, or Level semantics. | **BLOCKER — label and separate verifier stages** |
+| QEA-C11 | Cross-domain trust is explicit, scoped, versioned, and fail-closed. No implicit trust transfer. | QEA charter | QCM-15 policy is supplied as an in-memory object; portable signed policy and durable root-of-trust distribution are not implemented. | **OPEN — policy transport and trust root** |
+| QEA-C12 | QEA exchange preserves both native artifacts and identifies each format/profile explicitly. | QEA charter | Charter adopts byte-preserving adapter integration; exchange envelope is not yet specified. | **OPEN — contract required** |
+| QEA-C13 | Unsupported versions, missing evidence, and verification uncertainty produce explicit rejection or inconclusive outcomes, not permissive fallback. | QEA charter | Charter states fail-closed behavior; cross-system negative conformance vectors are not yet present. | **OPEN — tests required** |
+| QEA-C14 | QnEform and L8P remain independently buildable, testable, releasable, and verifiable. | QEA charter | Separate repositories and release lifecycles are retained. Current QnEform README still describes a pre-QEA boundary; QEA branch README adds the co-equal-system model. | **PARTIAL — verify both baselines** |
+
+## 3. Immediate implementation blockers
+
+### B1 — L8P signature-payload profile mismatch
+
+Master Specification v1.4 defines the signature payload as:
+
+1. Start with the L8P attestation object.
+2. Remove the top-level `sig` and `wit` fields.
+3. Canonicalize using the primary JSON/JCS profile.
+4. Compute SHA-256 over those canonical bytes.
+
+The inspected codec behavior reported in the QEA readiness assessment instead uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`.
+
+These are not equivalent operations. An implementation must not claim v1.4 conformance until this path is reconciled and tested. In particular, do not silently change the master specification to match an implementation helper.
+
+Required tests:
+- fixed canonical attestation input and expected canonical byte sequence;
+- expected SHA-256 signing-payload digest;
+- signature verification against the exact digest/input contract;
+- proof that `sig` and `wit` are excluded;
+- proof that other fields, including any extension fields, remain covered;
+- negative tests for altered fields, duplicate keys, malformed UTF-8, and noncanonical input.
+
+### B2 — JCS qualification
+
+A key-sorting JSON encoder is not, by itself, proof of RFC 8785 conformance.
+
+The L8P canonicalization path must be tested against independent RFC 8785 vectors and edge cases, including Unicode/string escaping, number handling, object key ordering, and duplicate-key rejection at every accepted input boundary. The v1.4 no-floating-point constraint must also be enforced as a protocol-level rule.
+
+### B3 — Verification-stage separation
+
+The integration adapter must expose separate results for:
+- parse/schema validity;
+- canonical encoding validity;
+- artifact digest validity;
+- cryptographic signature validity;
+- signer authorization under a named policy version;
+- key lifecycle/revocation status;
+- chain and witness validation, where applicable;
+- provenance and execution-evidence sufficiency.
+
+A single boolean such as `verified: true` is insufficient unless its exact assurance meaning is defined and all required stages have passed.
+
+### B4 — Portable trust-policy evidence
+
+QCM-15 currently demonstrates verifier-supplied policy evaluation, but the readiness assessment identifies no canonical portable policy artifact or policy-signature/root-of-trust mechanism in the inspected branch.
+
+Before cross-system production use, define how a verifier obtains and authenticates:
+- policy bytes and schema version;
+- policy authority and root of trust;
+- policy sequence and predecessor/checkpoint;
+- activation and expiry;
+- key additions, rotation, revocation, and succession;
+- rollback protection and stale-policy detection.
+
+An in-memory policy object is useful for tests; it is not a durable distributed trust system.
+
+## 4. Exchange-envelope requirements — design input only
+
+The QEA charter already defers the exchange-envelope schema. The following are requirements for that future contract, not a ratified wire format.
+
+The envelope must carry, at minimum:
+
+1. Envelope schema identifier and version.
+2. Native artifact type and native schema/profile identifier for each enclosed or referenced object.
+3. Exact native artifact bytes, or an unambiguous content-addressed reference plus independently retrievable bytes.
+4. Digest algorithm identifier and digest value for every byte sequence.
+5. Producer identity/key identifier as declared by the native artifact.
+6. Claimed toolchain/compiler and version, where relevant.
+7. Provenance references and source/IR/proof-obligation identities where supplied.
+8. Verification report with verifier identity, verifier implementation/version, policy identifier/version, evaluation time, and separate result dimensions.
+9. Explicit evidence class: source, compiler output, simulator report, hardware/backend report, or physical measurement.
+10. Explicit limitations and unsupported claims.
+
+The envelope must not:
+- rewrite or normalize native artifact bytes;
+- re-sign one system's artifact as though it originated in the other system;
+- treat a valid signature as proof of authorization or correctness;
+- treat simulator output as physical-hardware evidence;
+- treat an L8P witness as automatic certification of QnEform compiler correctness;
+- collapse BLAKE3 artifact identity, SHA-256 signature-payload digest, and QCM-15 SHA-256 manifest identities into one unlabeled digest field.
+
+## 5. Proposed verification result model
+
+This is a reporting model for implementation discussion, not a new L8P claim schema.
+
+| Dimension | Example outcomes |
+|---|---|
+| Envelope | VALID / INVALID / UNSUPPORTED |
+| Native artifact parsing | VALID / INVALID / UNSUPPORTED |
+| Canonical encoding | VALID / INVALID / NOT_APPLICABLE |
+| Artifact digest | MATCH / MISMATCH / NOT_CHECKED |
+| Signature | VALID / INVALID / NOT_CHECKED |
+| Authorization | AUTHORIZED / UNAUTHORIZED / POLICY_MISSING / POLICY_STALE / INCONCLUSIVE |
+| Provenance | SUFFICIENT / INSUFFICIENT / UNAVAILABLE |
+| Chain/witness | VALID / INVALID / INCOMPLETE / NOT_APPLICABLE |
+| Execution evidence | SIMULATOR / HARDWARE_REPORT / PHYSICAL_MEASUREMENT / NONE / UNVERIFIED |
+| Overall | ACCEPTED_FOR_DECLARED_SCOPE / REJECTED / INCONCLUSIVE |
+
+The overall result must be derived from a documented policy. It must not erase the individual results. A successful cryptographic check must not override an authorization failure or missing provenance.
+
+## 6. Required conformance test groups
+
+| Group | Minimum negative and positive cases |
+|---|---|
+| Canonicalization | RFC 8785 vectors; Unicode; escaping; ordering; duplicate keys; floats prohibited; malformed UTF-8 |
+| L8P signing profile | Exact v1.4 SHA-256 preimage; field exclusion; signature mutation; key mutation; unknown extension preservation |
+| QCM-15 preservation | Exact QCM-14 byte retention; truncation; trailing bytes; altered manifest; altered key ID; unsupported profile |
+| Authorization | Missing policy; wrong policy version; wrong role; compiler scope mismatch; not-yet-valid; expired; revoked; duplicate key identity |
+| Replay and freshness | Reused envelope ID; stale policy; stale checkpoint; sequence rollback; timestamp mismatch |
+| Cross-domain confusion | QCM signature presented as L8P signature; L8P witness presented as compiler proof; algorithm-ID substitution; format downgrade |
+| Failure isolation | Missing L8P service; missing QnEform service; malformed response; unavailable revocation data; unsupported version |
+| Evidence semantics | Simulator represented as hardware; digest represented as correctness proof; missing source/IR; unverifiable provenance |
+
+Every vector must record its exact input bytes, expected result by dimension, and the implementation/version that produced the result.
+
+## 7. Execution order
+
+1. **Freeze the conformance baseline:** retain Master Specification v1.4 and this register as subordinate implementation tracking.
+2. **Qualify L8P JCS:** independent RFC 8785 vectors and strict parser boundary.
+3. **Correct/qualify the L8P signature-payload implementation:** implement the exact v1.4 SHA-256 rule and prove it with fixed vectors.
+4. **Qualify QCM-15 independently:** preserve exact manifest bytes and retain separate signature/authorization outcomes.
+5. **Specify the exchange envelope:** only after the native profiles are independently testable; do not alter native formats.
+6. **Build cross-domain negative tests:** especially signature/authorization confusion, replay, stale policy, and downgrade.
+7. **Run standalone and integration CI:** no release claim until both native systems and the adapter pass their own required suites.
+
+## 8. Current disposition
+
+- **Architecture:** QEA adapter-based, co-equal systems; existing charter is a draft baseline.
+- **Authority:** Master Specification v1.4 remains controlling for L8P.
+- **QnEform:** QCM-14/QCM-15 implementation candidate; signed compilation attestation does not establish compiler correctness or physical execution.
+- **L8P:** native profile and verifier conformance must be qualified against v1.4; reported signing-payload mismatch is a blocking implementation discrepancy.
+- **Exchange envelope:** not specified or ratified.
+- **Production integration:** not authorized.
+- **Next engineering gate:** resolve B1 and B2 with independent, reproducible test vectors before designing runtime coupling.
+
+**QEA principle:** Unified architecture. Independent sovereignty.  
+**L8P principle:** Not the Judge — The Witness.

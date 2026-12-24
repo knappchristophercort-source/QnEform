@@ -22,10 +22,10 @@ The QEA exchange boundary must preserve the native bytes and native verification
 
 | ID | Requirement / invariant | Authority or source | Current evidence | Status |
 |---|---|---|---|---|
-| QEA-C01 | L8P primary serialization is UTF-8 JSON canonicalized with RFC 8785 JCS. | Master Specification v1.4, Attestation Specification | Existing QEA readiness assessment describes the inspected L8P Rust codec as canonical JSON, but does not establish complete RFC 8785 conformance. | **OPEN — qualify** |
+| QEA-C01 | L8P primary serialization is UTF-8 JSON canonicalized with RFC 8785 JCS. | Master Specification v1.4, Attestation Specification | L8P PR #1 now contains an isolated Rust `vr-jcs 0.4.1` and Python `jcs 0.3.0` qualification harness. The latest exploratory jobs pass Appendix B and strict-input tests, but candidate selection, full profile integration, and the timestamp boundary remain open. | **PARTIAL — candidate qualification passes; v1.4 integration open** |
 | QEA-C02 | CBOR is the secondary L8P serialization, not a replacement for primary JSON/JCS. | Master Specification v1.4 | Historical CBOR-centered Excavation II/III artifacts exist. | **CONTROL — preserve history; do not substitute** |
 | QEA-C03 | L8P general evidence hashing uses BLAKE3 primary and SHA3-256 fallback. | Master Specification v1.4 | QEA readiness assessment reports BLAKE3 in the inspected codec. Full fallback and profile behavior not demonstrated. | **PARTIAL — verify** |
-| QEA-C04 | L8P attestation signature payload is SHA-256 over canonical JSON after removing top-level `sig` and `wit`. | Master Specification v1.4 | QEA readiness assessment reports a codec helper using BLAKE3 and removing `sig`, `auth_sig`, and `wit`. | **BLOCKER — implementation/spec mismatch** |
+| QEA-C04 | L8P attestation signature payload is SHA-256 over canonical JSON after removing top-level `sig` and `wit`. | Master Specification v1.4 | L8P PR #1 adds a separate provisional helper that removes only `sig` and `wit` and computes SHA-256; its fixed ASCII probe passed CI. It still uses the historical UTF-8-order encoder, not the separately qualified JCS candidate, and is not the production signing path. | **BLOCKER — provisional digest probe exists; production path not conformant** |
 | QEA-C05 | L8P signatures use Ed25519 (RFC 8032); ECDSA P-256/RFC 6979 is the stated fallback; RSA is prohibited for new attestations. | Master Specification v1.4 | The QEA readiness assessment identifies a native L8P data model, but does not establish end-to-end signature verification in the inspected Rust crate. | **OPEN — verify implementation path** |
 | QEA-C06 | L8P timestamps preserve the triple anchor: unsigned Unix nanoseconds, RFC3339 UTC, and monotonic sequence. | Master Specification v1.4 | Fields are represented in the native tuple; complete cross-field and ledger-sequence enforcement is not established by the QEA assessment. | **OPEN — qualify** |
 | QEA-C07 | QnEform QCM-14 manifest bytes are preserved exactly inside QCM-15. | QCM-14/QCM-15 implementation and QEA readiness assessment | QCM-15 implementation signs and retains exact canonical manifest bytes; tests cover round-trip and exact-byte preservation. | **IMPLEMENTED IN CANDIDATE — retain tests** |
@@ -48,7 +48,7 @@ Master Specification v1.4 defines the signature payload as:
 3. Canonicalize using the primary JSON/JCS profile.
 4. Compute SHA-256 over those canonical bytes.
 
-The inspected codec behavior reported in the QEA readiness assessment instead uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`.
+The historical helper in the native codec uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`. L8P PR #1 now preserves that helper while adding a separate v1.4 candidate helper that removes only `sig` and `wit` and computes SHA-256. The candidate passed a fixed ASCII digest probe, but it still canonicalizes with the historical UTF-8-byte-order encoder. It is therefore not yet the production v1.4 signing path.
 
 These are not equivalent operations. An implementation must not claim v1.4 conformance until this path is reconciled and tested. In particular, do not silently change the master specification to match an implementation helper.
 
@@ -64,7 +64,7 @@ Required tests:
 
 A key-sorting JSON encoder is not, by itself, proof of RFC 8785 conformance.
 
-The L8P canonicalization path must be tested against independent RFC 8785 vectors and edge cases, including Unicode/string escaping, number handling, object key ordering, and duplicate-key rejection at every accepted input boundary. The v1.4 no-floating-point constraint must also be enforced as a protocol-level rule.
+L8P PR #1 now runs isolated Rust `vr-jcs 0.4.1` and Python `jcs 0.3.0` qualification jobs against the 26 RFC 8785 Appendix B binary64 vectors, UTF-16 property ordering, shared adversarial cases, and strict-input rejection tests. Both candidate jobs pass on the latest PR #1 head. This qualifies the tested candidate-library behavior only; it does not select a production dependency, resolve the v1.4 restricted-number/timestamp interaction, or establish a production canonicalization/signing path. The historical integer-only encoder remains separate.
 
 ### B3 — Verification-stage separation
 
@@ -156,8 +156,8 @@ Every vector must record its exact input bytes, expected result by dimension, an
 ## 7. Execution order
 
 1. **Freeze the conformance baseline:** retain Master Specification v1.4 and this register as subordinate implementation tracking.
-2. **Qualify L8P JCS:** independent RFC 8785 vectors and strict parser boundary.
-3. **Correct/qualify the L8P signature-payload implementation:** implement the exact v1.4 SHA-256 rule and prove it with fixed vectors.
+2. **Complete L8P JCS qualification:** retain the passing isolated candidate evidence, finish dependency/provenance review and cross-language acceptance criteria, and keep numeric/timestamp profile questions isolated.
+3. **Complete the v1.4 signature path:** connect the exact SHA-256 / `sig`+`wit` rule only to an approved canonicalization profile, then prove end-to-end Ed25519 verification with independent fixed vectors. The existing helper remains provisional.
 4. **Qualify QCM-15 independently:** preserve exact manifest bytes and retain separate signature/authorization outcomes.
 5. **Specify the exchange envelope:** only after the native profiles are independently testable; do not alter native formats.
 6. **Build cross-domain negative tests:** especially signature/authorization confusion, replay, stale policy, and downgrade.
@@ -168,10 +168,51 @@ Every vector must record its exact input bytes, expected result by dimension, an
 - **Architecture:** QEA adapter-based, co-equal systems; existing charter is a draft baseline.
 - **Authority:** Master Specification v1.4 remains controlling for L8P.
 - **QnEform:** QCM-14/QCM-15 implementation candidate; signed compilation attestation does not establish compiler correctness or physical execution.
-- **L8P:** native profile and verifier conformance must be qualified against v1.4; reported signing-payload mismatch is a blocking implementation discrepancy.
+- **L8P:** candidate JCS and v1.4 signature-payload probes now exist and their scoped CI jobs pass; full canonicalization/profile integration, timestamp handling, cryptographic verification, chain/witness validation, and verifier conformance remain open.
 - **Exchange envelope:** not specified or ratified.
 - **Production integration:** not authorized.
-- **Next engineering gate:** resolve B1 and B2 with independent, reproducible test vectors before designing runtime coupling.
+- **Next engineering gate:** finish candidate dependency review and define the exact v1.4 canonicalization/signature boundary without changing historical evidence or promoting a candidate prematurely.
 
 **QEA principle:** Unified architecture. Independent sovereignty.  
 **L8P principle:** Not the Judge — The Witness.
+
+
+## 9. Source and CI evidence update — 2026-12-24
+
+This section synchronizes the QEA register with the current L8P adoption and candidate-qualification branches. It is an implementation-status update only; Master Specification v1.4 remains unchanged.
+
+### L8P native adoption PR #1
+
+- Repository: `knappchristophercort-source/L_8_P`.
+- Branch: `qea/architecture-charter-v0.1`.
+- Head: `b7074e7d30186ec8a20a538cb86f47d584c3863a`.
+- Status: draft, open, unmerged.
+- Exploratory JCS workflow run #21: success. Rust 1.75 / `vr-jcs 0.4.1` and Python 3.12 / `jcs 0.3.0` jobs passed their strict-input and Appendix B qualification tests.
+- Native codec workflow run #220: success. Rust tests/release build and Python codec tests passed.
+
+### L8P dependency-qualification PR #2
+
+- Branch: `qea/jcs-dependency-qualification-spike`.
+- Head: `ca365d584606810439d231d27ec242536fd787cc`.
+- Base: L8P PR #1 branch; this is stacked experimental work, not an independent production branch.
+- Status: draft, open, unmerged.
+- Exploratory Python JCS workflow run #4: success. Native codec workflow run #187: success.
+- Scope remains isolated qualification. No production dependency approval or canonicalizer substitution is implied.
+
+### QnEform QEA PR #11
+
+- Repository: `knappchristophercort-source/QnEform`.
+- Branch: `qea/architecture-charter-v0.1`.
+- Head before this register update: `c9c644e50c63d9bb19e752ac9a1ba43c2e5dfc68`.
+- Status: draft, open, unmerged.
+- QnEform CI run #191: success.
+
+### Remaining controls
+
+1. The Rust and Python external candidates have passed the scoped exploratory suites; full dependency provenance, license/transitive review, exact shared acceptance corpus, and owner approval remain required before any production selection.
+2. The v1.4 signature-payload helper is provisional and still uses the historical encoder. Do not route production signatures through it until canonical bytes are produced by the approved v1.4 JCS path.
+3. CLAR-008 remains open: the unsigned-64 nanosecond timestamp domain is not yet represented compatibly with the RFC 8785 binary64 number model. Preserve the current fail-closed/interim posture; do not round, stringify, narrow, or rewrite historical records by implementation guess.
+4. The native L8P structural validator still does not establish signature, chain, witness, or Level verification. Candidate JCS CI does not close those independent requirements.
+5. QEA remains adapter-based. Neither PR #1 nor PR #2 has been merged; no native evidence, persisted record, signature, or release state has been changed by this update.
+
+**Disposition:** scoped candidate CI is green; full v1.4 conformance remains open; production integration remains unauthorized.

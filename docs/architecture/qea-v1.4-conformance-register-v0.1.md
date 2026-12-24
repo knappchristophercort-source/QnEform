@@ -25,7 +25,7 @@ The QEA exchange boundary must preserve the native bytes and native verification
 | QEA-C01 | L8P primary serialization is UTF-8 JSON canonicalized with RFC 8785 JCS. | Master Specification v1.4, Attestation Specification | L8P PR #1 now contains an isolated Rust `vr-jcs 0.4.1` and Python `jcs 0.3.0` qualification harness. The latest exploratory jobs pass Appendix B and strict-input tests, but candidate selection, full profile integration, and the timestamp boundary remain open. | **PARTIAL — candidate qualification passes; v1.4 integration open** |
 | QEA-C02 | CBOR is the secondary L8P serialization, not a replacement for primary JSON/JCS. | Master Specification v1.4 | Historical CBOR-centered Excavation II/III artifacts exist. | **CONTROL — preserve history; do not substitute** |
 | QEA-C03 | L8P general evidence hashing uses BLAKE3 primary and SHA3-256 fallback. | Master Specification v1.4 | QEA readiness assessment reports BLAKE3 in the inspected codec. Full fallback and profile behavior not demonstrated. | **PARTIAL — verify** |
-| QEA-C04 | L8P attestation signature payload is SHA-256 over canonical JSON after removing top-level `sig` and `wit`. | Master Specification v1.4 | L8P PR #1 adds a separate provisional helper that removes only `sig` and `wit` and computes SHA-256; its fixed ASCII probe passed CI. It still uses the historical UTF-8-order encoder, not the separately qualified JCS candidate, and is not the production signing path. | **BLOCKER — provisional digest probe exists; production path not conformant** |
+| QEA-C04 | L8P attestation signature payload is SHA-256 over canonical JSON after removing top-level `sig` and `wit`. | Master Specification v1.4 | L8P PR #1 now has a shared fixed vector proving the expected canonical signing-view bytes and SHA-256 digest. Python 3.12 uses the external JCS candidate and verifies a deterministic Ed25519 signature end-to-end; the native Rust suite matches the same canonical bytes/digest and tests the top-level exclusions. The Rust test still uses the restricted integer-only candidate encoder, and neither test path is the production signing path. | **BLOCKER — provisional digest probe exists; production path not conformant** |
 | QEA-C05 | L8P signatures use Ed25519 (RFC 8032); ECDSA P-256/RFC 6979 is the stated fallback; RSA is prohibited for new attestations. | Master Specification v1.4 | The QEA readiness assessment identifies a native L8P data model, but does not establish end-to-end signature verification in the inspected Rust crate. | **OPEN — verify implementation path** |
 | QEA-C06 | L8P timestamps preserve the triple anchor: unsigned Unix nanoseconds, RFC3339 UTC, and monotonic sequence. | Master Specification v1.4 | Fields are represented in the native tuple; complete cross-field and ledger-sequence enforcement is not established by the QEA assessment. | **OPEN — qualify** |
 | QEA-C07 | QnEform QCM-14 manifest bytes are preserved exactly inside QCM-15. | QCM-14/QCM-15 implementation and QEA readiness assessment | QCM-15 implementation signs and retains exact canonical manifest bytes; tests cover round-trip and exact-byte preservation. | **IMPLEMENTED IN CANDIDATE — retain tests** |
@@ -48,7 +48,7 @@ Master Specification v1.4 defines the signature payload as:
 3. Canonicalize using the primary JSON/JCS profile.
 4. Compute SHA-256 over those canonical bytes.
 
-The historical helper in the native codec uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`. L8P PR #1 now preserves that helper while adding a separate v1.4 candidate helper that removes only `sig` and `wit` and computes SHA-256. The candidate passed a fixed ASCII digest probe, but it still canonicalizes with the historical UTF-8-byte-order encoder. It is therefore not yet the production v1.4 signing path.
+The historical helper in the native codec uses BLAKE3 and removes `sig`, `auth_sig`, and `wit`. L8P PR #1 preserves that helper and now has a fixed cross-language vector: Python's isolated external JCS lane verifies Ed25519 over the expected SHA-256 digest; native Rust tests match the canonical bytes/digest and confirm that changing top-level `sig`/`wit` does not change it while changing `auth_sig` does. The native Rust test still uses the restricted integer-only candidate encoder, and the external JCS dependency is not wired into production signing. This is meaningful test evidence, not full v1.4 conformance.
 
 These are not equivalent operations. An implementation must not claim v1.4 conformance until this path is reconciled and tested. In particular, do not silently change the master specification to match an implementation helper.
 
@@ -64,7 +64,7 @@ Required tests:
 
 A key-sorting JSON encoder is not, by itself, proof of RFC 8785 conformance.
 
-L8P PR #1 now runs isolated Rust `vr-jcs 0.4.1` and Python `jcs 0.3.0` qualification jobs against the 26 RFC 8785 Appendix B binary64 vectors, UTF-16 property ordering, shared adversarial cases, and strict-input rejection tests. Both candidate jobs pass on the latest PR #1 head. This qualifies the tested candidate-library behavior only; it does not select a production dependency, resolve the v1.4 restricted-number/timestamp interaction, or establish a production canonicalization/signing path. The historical integer-only encoder remains separate.
+L8P PR #1 runs isolated Rust `vr-jcs 0.4.1` and Python `jcs 0.3.0` qualification jobs against the 26 RFC 8785 Appendix B binary64 vectors, UTF-16 property ordering, shared adversarial cases, and strict-input rejection tests. The latest Python candidate job also passes the new signature vector; the Rust candidate job is separately tracked. The native Rust and Python codec suites pass, including the new native digest test. This qualifies scoped candidate behavior only; it does not select a production dependency, resolve the v1.4 restricted-number/timestamp interaction, or establish a production canonicalization/signing path. The historical integer-only encoder remains separate.
 
 ### B3 — Verification-stage separation
 
@@ -216,3 +216,24 @@ This section synchronizes the QEA register with the current L8P adoption and can
 5. QEA remains adapter-based. Neither PR #1 nor PR #2 has been merged; no native evidence, persisted record, signature, or release state has been changed by this update.
 
 **Disposition:** scoped candidate CI is green; full v1.4 conformance remains open; production integration remains unauthorized.
+
+
+## 10. End-to-end signature-vector update — 2026-12-24
+
+L8P PR #1 now contains a shared deterministic vector and two language-specific test paths:
+
+- Shared fixture: `fixtures/v1_4_signature_payload_v0_1.json`.
+- Canonical signing view: `{"a":1,"auth_sig":"old","meta":{"sig":"nested","wit":["keep"]},"name":"café"}`.
+- SHA-256 digest: `6c04a449d9e1ed8dcae2c7e3d6a93bdd54bb57ab8ff28c49f211ac269e933a2c`.
+- Python test uses pinned `jcs==0.3.0` and `cryptography==44.0.2`; it verifies the deterministic Ed25519 signature against the digest, rejects duplicate members/floats/unsafe integers, confirms only top-level `sig` and `wit` are excluded, and proves covered-field mutation invalidates the signature.
+- Native Rust test uses the current restricted candidate encoder and existing SHA-256 dependency to reproduce the same canonical bytes/digest and test exact top-level exclusion behavior.
+
+### CI evidence at L8P PR #1 head `44c175817763cea56a2ba297653d2918e4fddce9`
+
+- Native codec workflow run #232: **success**. Rust 1.75 tests and release build passed; Python 3.12 tests passed.
+- Exploratory JCS workflow run #29: Python 3.12 candidate qualification **success**, including the new Ed25519 end-to-end tests. Rust 1.75 external candidate job was still in progress when this register update was prepared.
+- Earlier runs #28 and #27 had successful candidate test jobs, but they predate the shared signature-vector addition.
+
+### Assurance boundary
+
+The fixed vector now demonstrates a real Ed25519 verification over the expected SHA-256 digest in the isolated Python candidate lane, plus matching canonical-byte/digest behavior in the native Rust lane. It does not establish that production Rust and Python verifiers share the same approved canonicalizer, and it does not resolve CLAR-008, schema admissibility of `auth_sig`, succession representation, chain linkage, witness verification, or policy authorization. The production signing path remains blocked.

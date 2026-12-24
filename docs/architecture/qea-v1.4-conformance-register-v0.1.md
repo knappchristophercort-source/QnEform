@@ -231,7 +231,7 @@ L8P PR #1 now contains a shared deterministic vector and two language-specific t
 ### CI evidence at L8P PR #1 head `44c175817763cea56a2ba297653d2918e4fddce9`
 
 - Native codec workflow run #232: **success**. Rust 1.75 tests and release build passed; Python 3.12 tests passed.
-- Exploratory JCS workflow run #29: Python 3.12 candidate qualification **success**, including the new Ed25519 end-to-end tests. Rust 1.75 external candidate job was still in progress when this register update was prepared.
+- Exploratory JCS workflow run #29: **success**. Python 3.12 candidate qualification passed, including the new Ed25519 end-to-end tests; Rust 1.75 external candidate strict-input and Appendix B qualification also passed.
 - Earlier runs #28 and #27 had successful candidate test jobs, but they predate the shared signature-vector addition.
 
 ### Assurance boundary

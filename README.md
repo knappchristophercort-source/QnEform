@@ -84,4 +84,6 @@ See [QCM-14 portable compilation attestation](docs/architecture/qcm-14-portable-
 
 ## Project boundaries
 
-QnEform is a separate project from Level 8 Protocol (L8P). Their codebases and architectural responsibilities must remain separate.
+QnEform and Level 8 Protocol are independent, first-class systems participating in the Quantum Evidentiary Architecture (QEA). Their codebases, native formats, release lifecycles, and governance remain separate. Cooperation occurs through versioned interfaces and adapters; neither system requires the other's runtime to operate or validate its native artifacts.
+
+See [QEA Architecture Charter v0.1](docs/architecture/qea-architecture-charter-v0.1.md) and [QEA Integration Readiness Assessment v0.1](docs/architecture/qea-integration-readiness-assessment-v0.1.md). The charter is a draft architecture baseline; integration is not implemented or production-approved.

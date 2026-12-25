@@ -259,3 +259,25 @@ L8P's current native Rust implementation was inspected directly after the end-to
 6. The next engineering requirement is to evaluate subordinate, v1.4-preserving implementation strategies against the complete `uint64` domain, with cross-language byte parity and independent signature verification. No option is selected here.
 
 **Disposition:** numeric incompatibility confirmed; fail-closed tests added; specification unchanged; production integration remains blocked.
+
+## 12. Shared Rust/Python numeric-boundary corpus — 2026-12-24
+
+L8P added a shared nine-case numeric-boundary fixture at `fixtures/jcs_numeric_boundary_v0_1.json` and executed it against the exploratory Rust `vr-jcs 0.4.1` candidate and Python `jcs 0.3.0` candidate. The fixture keeps exact source integers as decimal strings and distinguishes the exact binary64 integer value from the JCS shortest-round-trip decimal output.
+
+### Results
+
+- **Python 3.12 / jcs 0.3.0:** all nine expected canonical outputs passed. The corpus confirms that distinct source integers can alias after binary64 conversion, including adjacent nanosecond timestamps.
+- **Rust 1.75 / vr-jcs 0.4.1:** explicit candidate-disposition tests passed, but the candidate rejects several integers it deems inexact, including the two nanosecond samples, while accepting other large values. For the exact value 2^63, Rust emits `9223372036854775808` while Python emits `9223372036854776000`, establishing a cross-language canonical-byte mismatch. Rust also accepts `u64::MAX+1`, which schema validation must reject for a v1.4 timestamp.
+- **L8P CI:** exploratory JCS workflow #49 passed on commit `cb18ae1bb8b4299251500da0b173024168f4dd72`; native codec workflow #262 passed on the same commit.
+
+A passing Rust test here means the candidate's observed accept/reject/output behavior is pinned and reproducible. It does **not** mean the Rust candidate has passed full RFC 8785 conformance.
+
+### Conformance register disposition
+
+1. CLAR-008 remains OPEN and production-blocking.
+2. Neither candidate is approved for production signing or verification.
+3. Master Specification v1.4 remains authoritative and unchanged.
+4. No timestamp string conversion, numeric rounding, truncation, narrowing, or historical-record rewrite is authorized.
+5. The next work item is to investigate the Rust accepted-integer serialization discrepancy and determine whether a different, independently qualified Rust JCS implementation can produce byte-identical output to Python across the shared corpus. Separately, the future-profile timestamp representation proposal remains unapproved.
+
+**Disposition:** shared cross-language corpus established; Python expected outputs pass; Rust candidate behavior is characterized but not interoperable for at least one accepted numeric value; production integration remains blocked.

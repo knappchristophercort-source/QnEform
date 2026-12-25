@@ -237,3 +237,25 @@ L8P PR #1 now contains a shared deterministic vector and two language-specific t
 ### Assurance boundary
 
 The fixed vector now demonstrates a real Ed25519 verification over the expected SHA-256 digest in the isolated Python candidate lane, plus matching canonical-byte/digest behavior in the native Rust lane. It does not establish that production Rust and Python verifiers share the same approved canonicalizer, and it does not resolve CLAR-008, schema admissibility of `auth_sig`, succession representation, chain linkage, witness verification, or policy authorization. The production signing path remains blocked.
+
+## 11. CLAR-008 timestamp-boundary audit — 2026-12-24
+
+L8P's current native Rust implementation was inspected directly after the end-to-end signature-vector work. The audit confirms the following implementation limits:
+
+- `Value::Integer` is currently backed by `i64`; the decoder rejects integer tokens above `i64::MAX`.
+- The provisional native JCS candidate encoder rejects values outside its exact safe-integer policy range, `[-(2^53-1), +(2^53-1)]`.
+- The Python qualification helper independently rejects integers above `2^53-1`.
+- A Rust regression test has been added to pin acceptance at `2^53-1`, candidate rejection at `2^53` and `i64::MAX`, and parser rejection at `i64::MAX+1` and `u64::MAX`.
+
+**RFC precision note:** RFC 8785 requires JSON numbers to be expressible as IEEE-754 binary64 values and recommends strings for higher-precision or longer integers. The `2^53-1` cutoff is the current candidate's conservative safe-integer policy, not a literal RFC 8785 threshold. The full v1.4 `uint64` timestamp domain nevertheless cannot be assumed to round-trip through a binary64-based JCS number model.
+
+### Disposition and controls
+
+1. CLAR-008 remains OPEN and production-blocking.
+2. Master Specification v1.4 remains authoritative and unchanged.
+3. No timestamp conversion to string, rounding, truncation, narrowing, or historical-record rewrite is authorized by this audit.
+4. No candidate package or alternate numeric profile is approved for production.
+5. L8P's new boundary regression test is committed; CI for the latest L8P head is pending at the time of this register update.
+6. The next engineering requirement is to evaluate subordinate, v1.4-preserving implementation strategies against the complete `uint64` domain, with cross-language byte parity and independent signature verification. No option is selected here.
+
+**Disposition:** numeric incompatibility confirmed; fail-closed tests added; specification unchanged; production integration remains blocked.
